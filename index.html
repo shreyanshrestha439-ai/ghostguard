@@ -1,0 +1,286 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>GhostGuard — Wi-Fi sensing guard</title>
+<meta name="theme-color" content="#0f1214"><link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Ctext y='26' font-size='26'%3E%F0%9F%91%BB%3C/text%3E%3C/svg%3E"><meta name="description" content="GhostGuard project site: a guard built from ESP32 boards and an OLED that detects people moving by reading Wi-Fi signal changes (CSI), no camera. Real photographs of the build, an idle versus motion photo comparison, an annotated device photo, a signal-path explainer and a frame gallery. Dark graphite with cyan, laid out like a network trace.">
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500&family=JetBrains+Mono:wght@400;700&family=Space+Grotesk:wght@500;700&display=swap" rel="stylesheet">
+<style>
+:root{--bg:#0f1214;--bg2:#151a1d;--line:#262e33;--tx:#e9eff2;--mu:#8e9ca6;--ac:#35D9F2;--acx:#04222a;--hot:#ff7a5c;
+box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
+:root[data-theme="light"]{--bg:#f2f5f6;--bg2:#fff;--line:#d3dce0;--tx:#13191c;--mu:#52616b;--ac:#0b7e92;--acx:#fff;--hot:#c3402a}
+@media (prefers-color-scheme:light){:root:not([data-theme="dark"]){--bg:#f2f5f6;--bg2:#fff;--line:#d3dce0;--tx:#13191c;--mu:#52616b;--ac:#0b7e92;--acx:#fff;--hot:#c3402a}}
+*{box-sizing:border-box}html{scroll-behavior:smooth;scroll-padding-top:20px}
+body{margin:0;background:var(--bg);color:var(--tx);font:400 16px/1.65 Inter,system-ui,sans-serif}
+h1,h2,h3{font-family:"Space Grotesk",system-ui,sans-serif;margin:0 0 .4em;line-height:1.1}
+h2{font-size:clamp(1.8rem,4.6vw,2.7rem)}
+.mono{font-family:"JetBrains Mono",ui-monospace,monospace}
+.tag{font:400 .75rem "JetBrains Mono",monospace;letter-spacing:.08em;color:var(--ac);text-transform:uppercase}
+.mu{color:var(--mu)}
+:focus-visible{outline:2px solid var(--ac);outline-offset:3px}
+#bar{position:fixed;top:0;left:0;right:0;height:3px;z-index:50;padding-top:env(safe-area-inset-top,0px);background:transparent}
+#bar i{display:block;height:3px;width:0;background:var(--ac);box-shadow:0 0 12px var(--ac)}
+#rail{position:fixed;left:22px;top:50%;transform:translateY(-50%);z-index:40;display:none;height:56vh;width:130px}
+#rail::before{content:"";position:absolute;left:5px;top:0;bottom:0;border-left:1px dashed var(--line)}
+#pk{position:absolute;left:1px;top:0;width:9px;height:9px;border-radius:50%;background:var(--ac);box-shadow:0 0 14px var(--ac);transition:top .12s linear}
+#rail a{position:absolute;left:22px;font:400 .7rem "JetBrains Mono",monospace;color:var(--mu);text-decoration:none;white-space:nowrap;padding:6px 0;transition:color .2s}
+#rail a.on{color:var(--ac)}
+@media(min-width:1180px){#rail{display:block}main>section{padding-left:max(18px,calc(50vw - 540px + 0px))}}
+section:not(#top){content-visibility:auto;contain-intrinsic-size:auto 900px}
+html{-webkit-text-size-adjust:100%;-webkit-tap-highlight-color:transparent}body{overscroll-behavior-y:none}
+section{padding:84px 18px;max-width:1180px;margin:0 auto;position:relative}
+.wrap{max-width:1020px;margin:0 auto}
+/* hero */
+#top{max-width:none;margin:0;padding:0;min-height:100svh;display:grid;align-items:end;overflow:hidden}
+#cv{position:absolute;inset:0;width:100%;height:100%;display:block}
+.hero{position:relative;z-index:2;display:grid;gap:28px;grid-template-columns:1.15fr .85fr;align-items:end;padding:110px 18px 56px;max-width:1080px;margin:0 auto;width:100%;pointer-events:none}
+.hero>*{pointer-events:auto}
+h1{font:700 clamp(3.2rem,11vw,7.4rem)/.92 "Space Grotesk";letter-spacing:-.03em;margin:.2em 0 .25em}
+h1 span{color:var(--ac)}
+.oled{background:#000;border:2px solid #2d3438;border-radius:12px;padding:14px 16px;font:700 .95rem/1.35 "JetBrains Mono",monospace;color:#d6f6ff;box-shadow:0 0 0 6px color-mix(in srgb,var(--ac) 10%,transparent),0 20px 50px rgba(0,0,0,.45)}
+.oled .r{display:flex;justify-content:space-between;gap:10px}.oled .hd{border-bottom:2px solid #d6f6ff;padding-bottom:3px;margin-bottom:6px}
+.oled .big{font-size:clamp(2rem,6vw,3rem);text-align:center;letter-spacing:.06em;margin:4px 0 8px}
+.oled.m .big{color:#ffd0c6}.oled.m{border-color:var(--hot)}
+.oled .b{flex:1;height:14px;border:2px solid #d6f6ff;margin:0 8px;position:relative}.oled .b i{position:absolute;inset:0 auto 0 0;background:#d6f6ff;width:0}
+.thr{display:flex;align-items:center;gap:10px;margin-top:12px;font:400 .78rem "JetBrains Mono"}
+.thr input{flex:1;min-height:40px;accent-color:var(--ac)}
+.hint{font:400 .78rem "JetBrains Mono";color:var(--mu);margin-top:10px}
+@media(max-width:820px){.hero{grid-template-columns:1fr;padding-top:90px}}
+/* photos */
+.ph{display:block;width:100%;height:auto;border-radius:6px}
+.frame{position:relative;border:1px solid var(--line);border-radius:10px;padding:8px;background:var(--bg2)}
+.frame figcaption,.cap{font:400 .74rem "JetBrains Mono",monospace;color:var(--mu);padding:8px 2px 0;display:flex;justify-content:space-between;gap:12px;flex-wrap:wrap}
+.hs{position:absolute;width:44px;height:44px;margin:-22px 0 0 -22px;border-radius:50%;border:2px solid var(--ac);background:color-mix(in srgb,var(--bg) 40%,transparent);cursor:pointer;color:var(--ac);font:700 .8rem "JetBrains Mono"}
+.hs::after{content:"";position:absolute;inset:-2px;border-radius:50%;border:2px solid var(--ac);animation:pg 2.4s infinite}
+@keyframes pg{to{transform:scale(1.8);opacity:0}}
+.hs[aria-pressed=true]{background:var(--ac);color:var(--acx)}
+.info{border-left:2px solid var(--ac);padding:4px 0 4px 16px;margin-top:18px;min-height:84px}
+.cmp{position:relative;user-select:none;touch-action:pan-y}
+.cmp .top{position:absolute;inset:0;clip-path:inset(0 calc(100% - var(--p,50%)) 0 0)}
+.cmp img{pointer-events:none}.cmp .bot{position:relative}
+.cmp .ln{position:absolute;top:0;bottom:0;left:var(--p,50%);width:2px;background:var(--ac);box-shadow:0 0 14px var(--ac)}
+.cmp .ln::after{content:"⇆";position:absolute;top:50%;left:-19px;width:40px;height:40px;margin-top:-20px;border-radius:50%;background:var(--ac);color:var(--acx);display:grid;place-items:center;font-weight:700}
+.cmp input{position:absolute;inset:0;width:100%;height:100%;opacity:0;cursor:ew-resize;margin:0}
+.cmp .lb{position:absolute;top:12px;padding:3px 9px;border-radius:5px;background:rgba(0,0,0,.72);color:#fff;font:700 .75rem "JetBrains Mono"}
+.strip{display:grid;gap:16px;grid-template-columns:repeat(auto-fit,minmax(280px,1fr))}
+/* pipeline */
+.hops{display:flex;gap:0;overflow-x:auto;padding:12px 2px 20px;scroll-snap-type:x proximity}
+.hop{flex:0 0 150px;scroll-snap-align:start;background:none;border:0;color:var(--tx);font:inherit;text-align:left;cursor:pointer;position:relative;padding:0 14px 0 0}
+.hop::before{content:"";display:block;height:2px;margin:11px 0 14px 16px;background:repeating-linear-gradient(90deg,var(--ac) 0 6px,transparent 6px 12px);background-size:24px 2px;animation:fl 1.1s linear infinite;opacity:.55}
+@keyframes fl{to{background-position:24px 0}}
+.hop .d{position:absolute;left:0;top:3px;width:18px;height:18px;border-radius:50%;border:2px solid var(--ac);background:var(--bg)}
+.hop[aria-selected=true] .d{background:var(--ac);box-shadow:0 0 14px var(--ac)}
+.hop b{display:block;font:700 .95rem "Space Grotesk"}.hop small{font:400 .7rem "JetBrains Mono";color:var(--mu)}
+#hopinfo{background:var(--bg2);border:1px solid var(--line);border-radius:12px;padding:20px;min-height:120px}
+/* gallery */
+.chips{display:flex;gap:8px;flex-wrap:wrap;margin:14px 0 20px}
+.chip{min-height:44px;padding:0 16px;border-radius:99px;border:1px solid var(--line);background:none;color:var(--tx);font:400 .8rem "JetBrains Mono";cursor:pointer}
+.chip[aria-pressed=true]{background:var(--ac);color:var(--acx);border-color:var(--ac)}
+.gal{display:grid;gap:14px;grid-template-columns:repeat(auto-fill,minmax(300px,1fr))}
+.tile{padding:0;background:var(--bg2);border:1px solid var(--line);border-radius:10px;cursor:pointer;overflow:hidden;text-align:left;color:inherit;font:inherit;transition:border-color .2s,transform .2s}
+.tile:hover{border-color:var(--ac);transform:translateY(-3px)}
+.tile .cap{padding:10px 12px}
+dialog{border:1px solid var(--line);background:var(--bg2);color:var(--tx);border-radius:14px;padding:12px;width:min(96vw,1280px);max-width:none}
+dialog::backdrop{background:rgba(0,0,0,.88)}
+dialog img{width:100%;max-height:74vh;max-height:74dvh;object-fit:contain;display:block}
+.lbn{display:flex;gap:10px;align-items:center;justify-content:space-between;margin-top:10px;flex-wrap:wrap}
+.btn{min-height:44px;padding:0 18px;border-radius:10px;border:1px solid var(--line);background:var(--bg);color:var(--tx);font:400 .85rem "JetBrains Mono";cursor:pointer}
+footer{border-top:1px solid var(--line);padding:36px 18px 48px;text-align:center;color:var(--mu);font-size:.88rem}
+footer b{color:var(--tx)}
+.rv{opacity:0;transform:translateY(22px);transition:opacity .6s,transform .6s}.rv.in{opacity:1;transform:none}
+.team{display:grid;gap:14px;grid-template-columns:repeat(auto-fit,minmax(min(260px,100%),1fr));margin-top:22px}
+.who{border:1px solid var(--line);border-radius:12px;background:var(--bg2);padding:22px;position:relative;overflow:hidden}
+.who::before{content:"";position:absolute;left:0;top:0;bottom:0;width:3px;background:var(--ac);box-shadow:0 0 16px var(--ac)}
+.who b{display:block;font:700 clamp(1.3rem,5vw,1.8rem)/1.15 "Space Grotesk";letter-spacing:.04em;margin-top:6px}
+@keyframes up{from{opacity:0;transform:translateY(18px)}}
+.hero>div>*{animation:up .9s cubic-bezier(.2,.7,.2,1) both}.hero>div>*:nth-child(2){animation-delay:.12s}.hero>div>*:nth-child(3){animation-delay:.24s}.hero>div>*:nth-child(4){animation-delay:.36s}.hero>div:nth-child(2){animation:up 1s .3s cubic-bezier(.2,.7,.2,1) both}
+#cv{animation:fi 1.6s both}@keyframes fi{from{opacity:0}}
+.gal{grid-template-columns:repeat(auto-fill,minmax(min(300px,100%),1fr))!important}.strip{grid-template-columns:repeat(auto-fit,minmax(min(280px,100%),1fr))!important}
+@media(max-width:600px){section:not(#top){padding:56px 16px}.oled{font-size:.82rem;padding:12px}.hero{padding-bottom:36px}.frame{padding:5px}.hs{width:40px;height:40px;margin:-20px 0 0 -20px}.btn,.chip{min-height:46px}}
+@media(prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important;scroll-behavior:auto!important}}
+</style>
+</head>
+<body>
+<div id="bar" aria-hidden="true"><i></i></div>
+<nav id="rail" aria-label="Sections"><span id="pk"></span></nav>
+
+<main>
+<section id="top">
+ <canvas id="cv" aria-hidden="true"></canvas>
+ <div class="hero">
+  <div>
+   <p class="tag">Wi-Fi sensing · CSI · ESP32 · OLED</p>
+   <h1>Ghost<span>Guard</span></h1>
+   <p style="max-width:520px;font-size:1.12rem" class="mu">A guard that notices a person moving by reading how the room bends Wi-Fi. No camera. No microphone.</p>
+   <p class="hint">▸ Move your cursor, or scroll. You are the person in the room.</p>
+  </div>
+  <div>
+   <div class="oled" id="oled" role="status" aria-live="off">
+    <div class="r hd"><span>GHOSTGUARD</span><span>LINK OK</span></div>
+    <div class="big" id="ost">IDLE</div>
+    <div class="r"><span>MOVE</span><span class="b"><i id="ob"></i></span><span id="op">0%</span></div>
+    <div class="r"><span>Sensor: OK</span><span>PC:OK</span></div>
+   </div>
+   <div class="thr"><label for="thr">threshold</label><input id="thr" type="range" min="10" max="80" value="35"><span id="tv">0.35</span></div>
+   <p class="hint">Browser model of the real screen layout. Not live device data.</p>
+  </div>
+ </div>
+</section>
+
+<section id="device"><div class="wrap">
+ <p class="tag">hop 01 · the device</p><h2>Built by hand, wired by hand.</h2>
+ <p class="mu" style="max-width:640px">Two ESP32 boards on the desk, and a third inside a paper-wrapped housing that carries the OLED. Tap a marker.</p>
+ <figure class="frame" style="margin:24px 0 0" id="hsf">
+  <img class="ph" src="photos/web/IMG_5349-1600.jpg" srcset="photos/web/IMG_5349-800.jpg 800w, photos/web/IMG_5349-1600.jpg 1600w" sizes="(max-width:700px) 100vw, 1020px" width="5184" height="3456" alt="Two ESP32 boards on a wooden desk in front of a paper-wrapped cylinder with an OLED reading GHOSTGUARD, IDLE" decoding="async" loading="lazy">
+  <figcaption><span>IMG_5349</span><span>5184 × 3456 · original</span></figcaption>
+ </figure>
+ <div class="info" id="hsi" aria-live="polite"><b>Select a marker</b><p class="mu" style="margin:.3em 0 0">Each marker names a part visible in this photograph.</p></div>
+</div></section>
+
+<section id="states"><div class="wrap">
+ <p class="tag">hop 02 · idle ⇄ motion</p><h2>Same desk. Someone walks in.</h2>
+ <p class="mu" style="max-width:640px">Drag the handle. Left side is the device idle, right side is the device a moment after movement.</p>
+ <div class="frame" style="margin-top:24px"><div class="cmp" id="cmp" style="--p:50%">
+  <img class="ph bot" src="photos/web/IMG_5352-1600.jpg" srcset="photos/web/IMG_5352-800.jpg 800w, photos/web/IMG_5352-1600.jpg 1600w" sizes="(max-width:700px) 100vw, 1020px" width="5184" height="3456" alt="Display reads MOTION 99 percent" decoding="async" loading="lazy">
+  <div class="top"><img class="ph" src="photos/web/IMG_5349-1600.jpg" srcset="photos/web/IMG_5349-800.jpg 800w, photos/web/IMG_5349-1600.jpg 1600w" sizes="(max-width:700px) 100vw, 1020px" width="5184" height="3456" alt="Display reads IDLE 0 percent" decoding="async" loading="lazy"></div>
+  <span class="lb" style="left:12px">IDLE</span><span class="lb" style="right:12px">MOTION</span>
+  <div class="ln"></div>
+  <input type="range" min="0" max="100" value="50" id="cr" aria-label="Compare idle and motion photographs">
+ </div>
+ <div class="cap"><span>IMG_5349 · IDLE · MOVE 0%</span><span>IMG_5352 · MOTION · MOVE 99%</span></div></div>
+</div></section>
+
+<section id="inside"><div class="wrap">
+ <p class="tag">hop 03 · inside the housing</p><h2>Four wires and a lot of patience.</h2>
+ <p class="mu" style="max-width:660px">The OLED board is labelled GND, VDD, SCK and SDA: power plus a two-wire serial bus. Four wires run into the housing to the ESP32.</p>
+ <div class="strip" style="margin-top:24px">
+  <figure class="frame" style="margin:0"><img class="ph" src="photos/web/IMG_5345-1600.jpg" srcset="photos/web/IMG_5345-800.jpg 800w, photos/web/IMG_5345-1600.jpg 1600w" sizes="(max-width:700px) 100vw, 1020px" width="5184" height="3456" alt="Two hands attaching a wire to the ESP32 header" decoding="async" loading="lazy"><figcaption><span>IMG_5345</span><span>attaching a jumper</span></figcaption></figure>
+  <figure class="frame" style="margin:0"><img class="ph" src="photos/web/IMG_5355-1600.jpg" srcset="photos/web/IMG_5355-800.jpg 800w, photos/web/IMG_5355-1600.jpg 1600w" sizes="(max-width:700px) 100vw, 1020px" width="5184" height="3456" alt="ESP32 lifted out of the housing with four coloured wires" decoding="async" loading="lazy"><figcaption><span>IMG_5355</span><span>board out of housing</span></figcaption></figure>
+  <figure class="frame" style="margin:0"><img class="ph" src="photos/web/IMG_5356-1600.jpg" srcset="photos/web/IMG_5356-800.jpg 800w, photos/web/IMG_5356-1600.jpg 1600w" sizes="(max-width:700px) 100vw, 1020px" width="5184" height="3456" alt="Close-up of the ESP32 module and its pins" decoding="async" loading="lazy"><figcaption><span>IMG_5356</span><span>module close-up</span></figcaption></figure>
+  <figure class="frame" style="margin:0"><img class="ph" src="photos/web/IMG_5343-1600.jpg" srcset="photos/web/IMG_5343-800.jpg 800w, photos/web/IMG_5343-1600.jpg 1600w" sizes="(max-width:700px) 100vw, 1020px" width="5184" height="3456" alt="ESP32 powered over USB-C on a foam pad" decoding="async" loading="lazy"><figcaption><span>IMG_5343</span><span>powered over USB-C</span></figcaption></figure>
+ </div>
+</div></section>
+
+<section id="pc"><div class="wrap">
+ <p class="tag">hop 04 · the PC link</p><h2>The screen on the desk agrees with the screen on the device.</h2>
+ <p class="mu" style="max-width:660px">Photographed in low light: the OLED reads MOTION while the monitor behind shows the dashboard at MOTION with a movement score near 1.0.</p>
+ <figure class="frame" style="margin:24px 0 0"><img class="ph" src="photos/web/IMG_5353-1600.jpg" srcset="photos/web/IMG_5353-800.jpg 800w, photos/web/IMG_5353-1600.jpg 1600w" sizes="(max-width:700px) 100vw, 1020px" width="5184" height="3456" alt="OLED reading MOTION in front of a monitor showing a motion dashboard" decoding="async" loading="lazy"><figcaption><span>IMG_5353</span><span>device + dashboard</span></figcaption></figure>
+</div></section>
+
+<section id="path"><div class="wrap">
+ <p class="tag">hop 05 · signal path</p><h2>From a Wi-Fi packet to a warning.</h2>
+ <div class="hops" id="hops" role="tablist" aria-label="Signal path"></div>
+ <div id="hopinfo" role="tabpanel" aria-live="polite"></div>
+</div></section>
+
+<section id="frames"><div class="wrap">
+ <p class="tag">hop 06 · capture index</p><h2>Every frame.</h2>
+ <p class="mu">Nine photographs, shown exactly as delivered.</p>
+ <div class="chips" id="chips"></div>
+ <div class="gal" id="gal"></div>
+</div></section>
+<section id="credits"><div class="wrap">
+ <p class="tag">hop 07 · credits</p><h2>The people behind the signal.</h2>
+ <div class="team"><div class="who"><span class="tag">Project</span><b>DIPSON CHHETRI</b></div><div class="who"><span class="tag">Project &amp; photography</span><b>SUSHAN KC</b></div></div>
+ <p class="mu" style="margin-top:22px">GhostGuard was built at <b style="color:var(--tx)">Sainik Awasiya Mahavidyalaya</b>. Every photograph on this page was taken by Sushan KC.</p>
+</div></section>
+</main>
+
+<dialog id="lb"><img id="lbi" alt=""><div class="lbn"><span class="mono mu" id="lbc" style="font-size:.78rem"></span><span><button class="btn" id="pv">← prev</button> <button class="btn" id="nx">next →</button> <button class="btn" id="cl">close</button></span></div></dialog>
+
+<footer>
+ <p><b>GhostGuard</b> · Wi-Fi sensing guard built on the open-source ESPectre project.</p>
+ <p>Built by Dipson Chhetri and Sushan KC.<br>Photography: Sushan KC.</p>
+ <p>© 2026 Sainik Awasiya Mahavidyalaya. All rights reserved.</p>
+</footer>
+
+<script>
+(function(){
+var $=function(s){return document.querySelector(s)},RM=matchMedia("(prefers-reduced-motion:reduce)").matches;
+var P={
+5343:["5343","device","ESP32 powered over USB-C on a foam pad, red LED lit."],
+5345:["5345","build","Two hands attaching a jumper wire to the ESP32 header."],
+5347:["5347","display","OLED on the housing: GHOSTGUARD, LINK OK, IDLE, MOVE 0%, Sensor OK, PC OK."],
+5348:["5348","display","ESP32 beside the display reading MOTION, MOVE 99%."],
+5349:["5349","setup","Idle: two ESP32 boards on the desk, housing behind."],
+5352:["5352","setup","Motion: display reads MOTION, MOVE 99%. A power bank sits at the left."],
+5353:["5353","dashboard","OLED reads MOTION 24% while the PC dashboard shows MOTION, score 0.999."],
+5355:["5355","build","ESP32 lifted out of the housing, four wires leading to the display."],
+5356:["5356","build","Close-up of the ESP32 module and header pins."]};
+var K=Object.keys(P);
+/* ---- hero: CSI model */
+var cv=$("#cv"),c=cv.getContext("2d"),W,H,dp,px=-999,py=-999,pv=0,sv=0,sc=0,on=false,t=0,lx=0,ly=0,ls=scrollY,thr=.35,col=[],oled=$("#oled");
+function css(){var s=getComputedStyle(document.documentElement);col=[s.getPropertyValue("--ac").trim(),s.getPropertyValue("--hot").trim(),s.getPropertyValue("--line").trim()]}
+function rs(){dp=Math.min(1.5,devicePixelRatio||1);W=cv.clientWidth;H=cv.clientHeight;cv.width=W*dp;cv.height=H*dp;c.setTransform(dp,0,0,dp,0,0)}
+addEventListener("resize",rs);rs();css();
+$("#top").addEventListener("pointermove",function(e){var r=cv.getBoundingClientRect(),x=e.clientX-r.left,y=e.clientY-r.top;pv=Math.min(70,pv+Math.hypot(x-lx,y-ly)*.5);lx=px=x;ly=py=y});
+$("#thr").oninput=function(){thr=this.value/100;$("#tv").textContent=thr.toFixed(2)};
+var N=innerWidth<700?16:26,fr=0;
+function draw(){
+ t+=.016;fr++;if(fr%90===0)css();
+ var dy=Math.abs(scrollY-ls);ls=scrollY;sv=Math.min(60,sv+dy*.25);pv*=.93;sv*=.9;
+ var en=Math.min(1,(pv+sv)/38);sc+=(en-sc)*.09;
+ var was=on;if(!on&&sc>thr)on=true;else if(on&&sc<thr*.7)on=false;
+ if(on!==was)oled.classList.toggle("m",on),$("#ost").textContent=on?"MOTION":"IDLE";
+ var pc=Math.round(sc*99);$("#ob").style.width=pc+"%";$("#op").textContent=pc+"%";
+ c.clearRect(0,0,W,H);c.lineWidth=1.4;
+ for(var i=0;i<N;i++){
+  var y0=H*(.1+.8*i/(N-1)),a=5+3*Math.sin(i*1.7);
+  c.beginPath();c.strokeStyle=on?col[1]:col[0];c.globalAlpha=.16+.34*Math.sin(i/N*Math.PI);
+  for(var x=0;x<=W;x+=(W<700?10:6)){
+   var y=y0+Math.sin(x*.011+i*.55+t*.7)*a+Math.sin(x*.029-t*1.2+i)*a*.4;
+   var g=Math.exp(-((x-px)*(x-px))/(2*150*150))*Math.exp(-((y0-py)*(y0-py))/(2*120*120));
+   y+=pv*g*.8*Math.sin(x*.05-t*9);
+   y+=sv*.25*Math.sin(x*.02+i-t*7)*(.3+.7*Math.sin(i/N*Math.PI));
+   x?c.lineTo(x,y):c.moveTo(x,y)}
+  c.stroke()}
+ c.globalAlpha=1}
+var run=false,vis0=true;var fl=0;function loop(){if(!vis0){run=false;return}fl++;if(innerWidth<700&&fl%2){requestAnimationFrame(loop);return}draw();requestAnimationFrame(loop)}function go(){if(!run&&!RM){run=true;requestAnimationFrame(loop)}}
+if(RM)draw();else go();new IntersectionObserver(function(e){vis0=e[0].isIntersecting;if(vis0)go()}).observe($("#top"));
+/* ---- trace rail + progress */
+var secs=[["top","00 signal"],["device","01 device"],["states","02 states"],["inside","03 inside"],["pc","04 pc link"],["path","05 path"],["frames","06 frames"],["credits","07 credits"]],rail=$("#rail"),pk=$("#pk");
+secs.forEach(function(s,i){var a=document.createElement("a");a.href="#"+s[0];a.textContent=s[1];a.style.top=(i/(secs.length-1)*100)+"%";a.dataset.id=s[0];rail.appendChild(a)});
+var tk=false;function prog(){tk=false;var h=document.documentElement.scrollHeight-innerHeight,p=h>0?scrollY/h:0;$("#bar i").style.width=(p*100)+"%";pk.style.top="calc("+(p*100)+"% - "+(p*9)+"px)";
+ if(innerWidth<1180)return;var cur=0;secs.forEach(function(s,i){var e=document.getElementById(s[0]);if(e.getBoundingClientRect().top<innerHeight*.45)cur=i});
+ [].forEach.call(rail.querySelectorAll("a"),function(a,i){a.classList.toggle("on",i===cur)})}
+addEventListener("scroll",function(){if(!tk){tk=true;requestAnimationFrame(prog)}},{passive:true});prog();
+/* ---- hotspots on IMG_5349 */
+var HS=[[47.4,22.3,"OLED display","0.96-inch OLED on the housing. The board is labelled GND, VDD, SCK, SDA. It reads GHOSTGUARD, LINK OK, IDLE, MOVE 0%, Sensor OK, PC OK."],
+[23.8,78,"ESP32 node","An ESP32 development board on a foam pad, powered over a USB cable. The red LED is lit."],
+[80.3,76,"ESP32 node","A second ESP32 board on the desk, USB cable attached."],
+[50.5,52,"Housing","A paper-wrapped cylinder on an orange cap. The display is taped to it and the wires run inside to the ESP32."]];
+HS.forEach(function(h,i){var b=document.createElement("button");b.className="hs";b.style.left=h[0]+"%";b.style.top=h[1]+"%";b.textContent=i+1;b.setAttribute("aria-pressed","false");b.setAttribute("aria-label",h[2]);
+ b.onclick=function(){[].forEach.call($("#hsf").querySelectorAll(".hs"),function(x){x.setAttribute("aria-pressed","false")});b.setAttribute("aria-pressed","true");$("#hsi").innerHTML="";var s=document.createElement("b");s.textContent=h[2];var p=document.createElement("p");p.className="mu";p.style.margin=".3em 0 0";p.textContent=h[3];$("#hsi").append(s,p)};
+ $("#hsf").appendChild(b)});
+$("#hsf").querySelector("img").parentNode.style.position="relative";
+/* ---- compare */
+$("#cr").oninput=function(){$("#cmp").style.setProperty("--p",this.value+"%")};
+/* ---- signal path */
+var HP=[["Wi-Fi router","2.4 GHz","The room’s ordinary Wi-Fi. Nothing on the router is changed. People moving through the space alter how its signal arrives."],
+["ESP32 nodes","listen","The ESP32 boards receive Wi-Fi packets and read the Channel State Information (CSI), a detailed fingerprint of how the signal travelled."],
+["Detect","MVS","ESPectre watches how much the CSI varies over a short window. A steady room has low variance; a moving body raises it."],
+["MQTT","Mosquitto","The detection result is published as a small message through a Mosquitto broker so other programs can listen."],
+["SilentWatch","PC","The laptop program that receives the messages. In the photographs the dashboard on the monitor shows the same MOTION state."],
+["OLED","status","The display shows GHOSTGUARD, link status, IDLE or MOTION, a MOVE bar with a percentage, and Sensor and PC status."]];
+var hb=$("#hops"),hi=$("#hopinfo");
+function sel(i){[].forEach.call(hb.children,function(b,j){b.setAttribute("aria-selected",j===i)});hi.innerHTML="";var h=document.createElement("h3"),p=document.createElement("p");h.textContent=HP[i][0];p.className="mu";p.style.margin="0";p.textContent=HP[i][2];hi.append(h,p)}
+HP.forEach(function(h,i){var b=document.createElement("button");b.className="hop";b.setAttribute("role","tab");b.innerHTML='<span class="d"></span><span class="mono mu" style="font-size:.7rem">hop 0'+(i+1)+'</span><b></b><small></small>';b.querySelector("b").textContent=h[0];b.querySelector("small").textContent=h[1];b.onclick=function(){sel(i)};hb.appendChild(b)});sel(0);
+/* ---- gallery + lightbox */
+var cats=["all","device","display","setup","build","dashboard"],cur="all",gal=$("#gal"),chips=$("#chips"),vis=[],li=0;
+function render(){gal.innerHTML="";vis=K.filter(function(k){return cur==="all"||P[k][1]===cur});
+ vis.forEach(function(k,i){var b=document.createElement("button");b.className="tile";var im=new Image();im.className="ph";im.style.borderRadius="0";im.width=5184;im.height=3456;im.loading="lazy";im.decoding="async";im.src="photos/web/IMG_"+k+"-800.jpg";im.srcset="photos/web/IMG_"+k+"-800.jpg 800w, photos/web/IMG_"+k+"-1600.jpg 1600w";im.sizes="(max-width:700px) 100vw, 330px";im.alt=P[k][2];var c2=document.createElement("div");c2.className="cap";c2.innerHTML="<span>IMG_"+k+"</span><span>"+P[k][1]+"</span>";b.append(im,c2);b.onclick=function(){open_(i)};gal.appendChild(b)});
+ [].forEach.call(chips.children,function(x){x.setAttribute("aria-pressed",x.dataset.c===cur)})}
+cats.forEach(function(k){var b=document.createElement("button");b.className="chip";b.dataset.c=k;b.textContent=k;b.onclick=function(){cur=k;render()};chips.appendChild(b)});render();
+var lb=$("#lb");
+function open_(i){li=(i+vis.length)%vis.length;var k=vis[li];$("#lbi").src="photos/IMG_"+k+".jpg";$("#lbi").alt=P[k][2];$("#lbc").textContent="IMG_"+k+" · "+P[k][2]+" · Photo: Sushan KC";if(!lb.open)lb.showModal()}
+$("#pv").onclick=function(){open_(li-1)};$("#nx").onclick=function(){open_(li+1)};$("#cl").onclick=function(){lb.close()};
+lb.addEventListener("click",function(e){if(e.target===lb)lb.close()});
+addEventListener("keydown",function(e){if(!lb.open)return;if(e.key==="ArrowLeft")open_(li-1);if(e.key==="ArrowRight")open_(li+1)});
+/* ---- reveal */
+if(!RM&&"IntersectionObserver" in window){var io=new IntersectionObserver(function(es){es.forEach(function(e){if(e.isIntersecting){e.target.classList.add("in");io.unobserve(e.target)}})},{rootMargin:"0px 0px -8% 0px"});document.querySelectorAll("main section:not(#top) .wrap > *").forEach(function(e){e.classList.add("rv");io.observe(e)})}
+})();
+</script>
+</body>
+</html>
